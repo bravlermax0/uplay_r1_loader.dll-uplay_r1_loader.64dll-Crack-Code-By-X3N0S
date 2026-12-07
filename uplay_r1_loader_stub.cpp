@@ -1,9 +1,12 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <intrin.h>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <string>
+
+#pragma intrinsic(_ReturnAddress)
 
 namespace {
 
@@ -11,10 +14,13 @@ namespace {
 constexpr bool kFlushEachLine = true;          // Надёжнее при крашах; можно поставить false для скорости
 constexpr uint64_t kPollLogInterval = 1000;   // 0 = не логировать Update/Peek/GetNextEvent, N = раз в N вызовов
 
-// Строки, которые sub_517FA0 читает как const char* в EAX
-constexpr const char* kStubUsername = "Player";
-constexpr const char* kStubPassword = "password";
-constexpr const char* kStubEmail    = "player@example.com";
+// Строки для функций профиля, языка и тикета (должны жить всё время работы DLL)
+constexpr const char* kStubUsername  = "Player";
+constexpr const char* kStubPassword  = "password";
+constexpr const char* kStubEmail     = "player@example.com";
+constexpr const char* kStubAccountId = "10000000-0000-0000-0000-000000000001";
+constexpr const char* kStubTicket    = "DEFAULT_TICKET";
+constexpr const char* kStubLanguage  = "en-US";
 
 HMODULE g_Module = nullptr;
 CRITICAL_SECTION g_LogCs;
@@ -140,7 +146,14 @@ void CloseLogger() {
     g_CsInitialized = false;
 }
 
-void LogCall(const char* funcName, UplayArg a = 0, UplayArg b = 0, UplayArg c = 0, UplayArg d = 0) {
+void LogCallWithRet(
+    const char* funcName,
+    uintptr_t retAddr,
+    UplayArg a = 0,
+    UplayArg b = 0,
+    UplayArg c = 0,
+    UplayArg d = 0
+) {
     SYSTEMTIME st;
     GetLocalTime(&st);
 
@@ -152,13 +165,14 @@ void LogCall(const char* funcName, UplayArg a = 0, UplayArg b = 0, UplayArg c = 
         std::snprintf(
             line,
             sizeof(line),
-            "[%02u:%02u:%02u.%03u] [pid:%lu tid:%lu] %s(0x%llX [\"%s\"], 0x%llX, 0x%llX, 0x%llX)\r\n",
+            "[%02u:%02u:%02u.%03u] [pid:%lu tid:%lu] [ret:0x%llX] %s(0x%llX [\"%s\"], 0x%llX, 0x%llX, 0x%llX)\r\n",
             st.wHour,
             st.wMinute,
             st.wSecond,
             st.wMilliseconds,
             static_cast<unsigned long>(GetCurrentProcessId()),
             static_cast<unsigned long>(GetCurrentThreadId()),
+            static_cast<unsigned long long>(retAddr),
             funcName,
             static_cast<unsigned long long>(a),
             strHint,
@@ -170,13 +184,14 @@ void LogCall(const char* funcName, UplayArg a = 0, UplayArg b = 0, UplayArg c = 
         std::snprintf(
             line,
             sizeof(line),
-            "[%02u:%02u:%02u.%03u] [pid:%lu tid:%lu] %s(0x%llX, 0x%llX, 0x%llX, 0x%llX)\r\n",
+            "[%02u:%02u:%02u.%03u] [pid:%lu tid:%lu] [ret:0x%llX] %s(0x%llX, 0x%llX, 0x%llX, 0x%llX)\r\n",
             st.wHour,
             st.wMinute,
             st.wSecond,
             st.wMilliseconds,
             static_cast<unsigned long>(GetCurrentProcessId()),
             static_cast<unsigned long>(GetCurrentThreadId()),
+            static_cast<unsigned long long>(retAddr),
             funcName,
             static_cast<unsigned long long>(a),
             static_cast<unsigned long long>(b),
@@ -212,11 +227,14 @@ void LogMessage(const char* tag, const char* msg) {
 
 } // namespace
 
+#define LOG_THIS_CALL(name, a, b, c, d) \
+    LogCallWithRet(name, reinterpret_cast<uintptr_t>(_ReturnAddress()), (a), (b), (c), (d))
+
 #define UPLAY_STUB_RET0(name) \
     extern "C" __declspec(dllexport) int64_t name( \
         UplayArg a = 0, UplayArg b = 0, UplayArg c = 0, UplayArg d = 0 \
     ) { \
-        LogCall(#name, a, b, c, d); \
+        LOG_THIS_CALL(#name, a, b, c, d); \
         return 0; \
     }
 
@@ -224,7 +242,7 @@ void LogMessage(const char* tag, const char* msg) {
     extern "C" __declspec(dllexport) void name( \
         UplayArg a = 0, UplayArg b = 0, UplayArg c = 0, UplayArg d = 0 \
     ) { \
-        LogCall(#name, a, b, c, d); \
+        LOG_THIS_CALL(#name, a, b, c, d); \
     }
 
 extern "C" {
@@ -263,29 +281,65 @@ __declspec(dllexport) int64_t UPLAY_GetNextEvent(UplayArg a = 0, UplayArg b = 0,
     return 0;
 }
 
-// Функции профиля, которые в sub_517FA0 возвращают указатель на C-строку в EAX
+// Сообщаем вызывающему коду, что асинхронная операция завершена
+__declspec(dllexport) int64_t UPLAY_HasOverlappedOperationCompleted(
+    UplayArg a = 0, UplayArg b = 0, UplayArg c = 0, UplayArg d = 0
+) {
+    LOG_THIS_CALL("UPLAY_HasOverlappedOperationCompleted", a, b, c, d);
+    return 1;
+}
+
+// Функции профиля, языка и тикета (возвращают const char* в RAX)
 __declspec(dllexport) const char* UPLAY_USER_GetUsernameUtf8(
     UplayArg a = 0, UplayArg b = 0, UplayArg c = 0, UplayArg d = 0
 ) {
-    LogCall("UPLAY_USER_GetUsernameUtf8", a, b, c, d);
+    LOG_THIS_CALL("UPLAY_USER_GetUsernameUtf8", a, b, c, d);
     return kStubUsername;
 }
 
 __declspec(dllexport) const char* UPLAY_USER_GetPasswordUtf8(
     UplayArg a = 0, UplayArg b = 0, UplayArg c = 0, UplayArg d = 0
 ) {
-    LogCall("UPLAY_USER_GetPasswordUtf8", a, b, c, d);
+    LOG_THIS_CALL("UPLAY_USER_GetPasswordUtf8", a, b, c, d);
     return kStubPassword;
 }
 
 __declspec(dllexport) const char* UPLAY_USER_GetEmailUtf8(
     UplayArg a = 0, UplayArg b = 0, UplayArg c = 0, UplayArg d = 0
 ) {
-    LogCall("UPLAY_USER_GetEmailUtf8", a, b, c, d);
+    LOG_THIS_CALL("UPLAY_USER_GetEmailUtf8", a, b, c, d);
     return kStubEmail;
 }
 
-// Экспорты из дампа + UPLAY_Startup + UPLAY_Release + недостающие при запуске
+__declspec(dllexport) const char* UPLAY_USER_GetAccountIdUtf8(
+    UplayArg a = 0, UplayArg b = 0, UplayArg c = 0, UplayArg d = 0
+) {
+    LOG_THIS_CALL("UPLAY_USER_GetAccountIdUtf8", a, b, c, d);
+    return kStubAccountId;
+}
+
+__declspec(dllexport) const char* UPLAY_USER_GetTicketUtf8(
+    UplayArg a = 0, UplayArg b = 0, UplayArg c = 0, UplayArg d = 0
+) {
+    LOG_THIS_CALL("UPLAY_USER_GetTicketUtf8", a, b, c, d);
+    return kStubTicket;
+}
+
+__declspec(dllexport) const char* UPLAY_USER_GetNameUtf8(
+    UplayArg a = 0, UplayArg b = 0, UplayArg c = 0, UplayArg d = 0
+) {
+    LOG_THIS_CALL("UPLAY_USER_GetNameUtf8", a, b, c, d);
+    return kStubUsername;
+}
+
+__declspec(dllexport) const char* UPLAY_INSTALLER_GetLanguageUtf8(
+    UplayArg a = 0, UplayArg b = 0, UplayArg c = 0, UplayArg d = 0
+) {
+    LOG_THIS_CALL("UPLAY_INSTALLER_GetLanguageUtf8", a, b, c, d);
+    return kStubLanguage;
+}
+
+// Остальные экспорты из .def
 UPLAY_STUB_RET0(UPLAY_ACH_EarnAchievement)
 UPLAY_STUB_RET0(UPLAY_ACH_GetAchievementImage)
 UPLAY_STUB_RET0(UPLAY_ACH_GetAchievements)
@@ -309,11 +363,9 @@ UPLAY_STUB_RET0(UPLAY_FRIENDS_ShowFriendSelectionUI)
 UPLAY_STUB_RET0(UPLAY_FRIENDS_ShowInviteFriendsToGameUI)
 UPLAY_STUB_RET0(UPLAY_GetLastError)
 UPLAY_STUB_RET0(UPLAY_GetOverlappedOperationResult)
-UPLAY_STUB_RET0(UPLAY_HasOverlappedOperationCompleted)
 UPLAY_STUB_RET0(UPLAY_INSTALLER_AreChunksInstalled)
 UPLAY_STUB_RET0(UPLAY_INSTALLER_GetChunkIdsFromTag)
 UPLAY_STUB_RET0(UPLAY_INSTALLER_GetChunks)
-UPLAY_STUB_RET0(UPLAY_INSTALLER_GetLanguageUtf8)
 UPLAY_STUB_RET0(UPLAY_INSTALLER_Init)
 UPLAY_STUB_VOID(UPLAY_INSTALLER_ReleaseChunkIdList)
 UPLAY_STUB_RET0(UPLAY_INSTALLER_UpdateInstallOrder)
@@ -370,16 +422,13 @@ UPLAY_STUB_RET0(UPLAY_Start)
 UPLAY_STUB_RET0(UPLAY_Startup)
 UPLAY_STUB_RET0(UPLAY_USER_ClearGameSession)
 UPLAY_STUB_RET0(UPLAY_USER_ConsumeItem)
-UPLAY_STUB_RET0(UPLAY_USER_GetAccountIdUtf8)
 UPLAY_STUB_RET0(UPLAY_USER_GetCPUScore)
 UPLAY_STUB_RET0(UPLAY_USER_GetCdKeyUtf8)
 UPLAY_STUB_RET0(UPLAY_USER_GetCdKeys)
 UPLAY_STUB_RET0(UPLAY_USER_GetConsumableItems)
 UPLAY_STUB_RET0(UPLAY_USER_GetGPUScore)
 UPLAY_STUB_RET0(UPLAY_USER_GetGPUScoreConfidenceLevel)
-UPLAY_STUB_RET0(UPLAY_USER_GetNameUtf8)
 UPLAY_STUB_RET0(UPLAY_USER_GetProfile)
-UPLAY_STUB_RET0(UPLAY_USER_GetTicketUtf8)
 UPLAY_STUB_RET0(UPLAY_USER_IsInOfflineMode)
 UPLAY_STUB_RET0(UPLAY_USER_IsOwned)
 UPLAY_STUB_VOID(UPLAY_USER_ReleaseCdKeyList)
@@ -404,10 +453,18 @@ BOOL WINAPI DllMain(HMODULE hinstDLL, DWORD fdwReason, LPVOID lpvReserved) {
         DisableThreadLibraryCalls(hinstDLL);
         InitLogger();
         LogMessage("LIFECYCLE", ("DLL_PROCESS_ATTACH log=" + g_ActiveLogPath).c_str());
-        LogCall("DLL_PROCESS_ATTACH", reinterpret_cast<uintptr_t>(hinstDLL));
+        LogCallWithRet(
+            "DLL_PROCESS_ATTACH",
+            reinterpret_cast<uintptr_t>(_ReturnAddress()),
+            reinterpret_cast<uintptr_t>(hinstDLL)
+        );
         break;
     case DLL_PROCESS_DETACH:
-        LogCall("DLL_PROCESS_DETACH", reinterpret_cast<uintptr_t>(hinstDLL));
+        LogCallWithRet(
+            "DLL_PROCESS_DETACH",
+            reinterpret_cast<uintptr_t>(_ReturnAddress()),
+            reinterpret_cast<uintptr_t>(hinstDLL)
+        );
         CloseLogger();
         break;
     }
