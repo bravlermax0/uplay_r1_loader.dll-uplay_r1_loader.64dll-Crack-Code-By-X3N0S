@@ -1,0 +1,15 @@
+Version resource of Tobii.EyeX.Client.dll
+=========================================
+
+File version:    1.2.436.0
+Product version: 1.2.436.0
+
+[040904b0]
+  CompanyName: Tobii Technology
+  FileDescription: Tobii.EyeX.SDK
+  FileVersion: 1.2.436.0
+  InternalName: Tobii.EyeX.SDK
+  LegalCopyright: Copyright (C) 2013
+  OriginalFilename: Tobii.EyeX.Client.dll
+  ProductName: Tobii.EyeX.SDK
+  ProductVersion: 1.2.436.0

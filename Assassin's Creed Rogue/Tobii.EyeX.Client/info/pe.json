@@ -1,0 +1,181 @@
+{
+  "file" : "Tobii.EyeX.Client.dll",
+  "source" : "Tobii.EyeX.Client.dll",
+  "sizeBytes" : 1186512,
+  "format" : "PE32+",
+  "kind" : "DLL",
+  "architecture" : "x86-64",
+  "machine" : "0x8664",
+  "subsystem" : "Windows GUI",
+  "managed" : false,
+  "timestamp" : 1418725880,
+  "timestampUtc" : "2014-12-16T10:31:20Z",
+  "linkerVersion" : "11.0",
+  "entryPointRva" : 306404,
+  "imageBase" : 6442450944,
+  "sectionAlignment" : 4096,
+  "fileAlignment" : 512,
+  "sizeOfImage" : 4018176,
+  "checksum" : 1210670,
+  "characteristics" : [ "EXECUTABLE_IMAGE", "LARGE_ADDRESS_AWARE", "DLL" ],
+  "dllCharacteristics" : [ "HIGH_ENTROPY_VA", "DYNAMIC_BASE", "NX_COMPAT" ],
+  "sections" : [ {
+    "name" : ".text",
+    "virtualAddress" : 4096,
+    "virtualSize" : 676687,
+    "rawSize" : 676864,
+    "rawOffset" : 1024,
+    "flags" : [ "CODE", "EXECUTE", "READ" ]
+  }, {
+    "name" : ".rdata",
+    "virtualAddress" : 684032,
+    "virtualSize" : 361557,
+    "rawSize" : 361984,
+    "rawOffset" : 677888,
+    "flags" : [ "INITIALIZED_DATA", "READ" ]
+  }, {
+    "name" : ".data",
+    "virtualAddress" : 1048576,
+    "virtualSize" : 2896744,
+    "rawSize" : 77312,
+    "rawOffset" : 1039872,
+    "flags" : [ "INITIALIZED_DATA", "READ", "WRITE" ]
+  }, {
+    "name" : ".pdata",
+    "virtualAddress" : 3948544,
+    "virtualSize" : 38700,
+    "rawSize" : 38912,
+    "rawOffset" : 1117184,
+    "flags" : [ "INITIALIZED_DATA", "READ" ]
+  }, {
+    "name" : ".rsrc",
+    "virtualAddress" : 3989504,
+    "virtualSize" : 1304,
+    "rawSize" : 1536,
+    "rawOffset" : 1156096,
+    "flags" : [ "INITIALIZED_DATA", "READ" ]
+  }, {
+    "name" : ".reloc",
+    "virtualAddress" : 3993600,
+    "virtualSize" : 23812,
+    "rawSize" : 24064,
+    "rawOffset" : 1157632,
+    "flags" : [ "INITIALIZED_DATA", "DISCARDABLE", "READ" ]
+  } ],
+  "dataDirectories" : [ {
+    "index" : 0,
+    "name" : "export",
+    "rva" : 1011280,
+    "size" : 34309
+  }, {
+    "index" : 1,
+    "name" : "import",
+    "rva" : 1002956,
+    "size" : 100
+  }, {
+    "index" : 2,
+    "name" : "resource",
+    "rva" : 3989504,
+    "size" : 1304
+  }, {
+    "index" : 3,
+    "name" : "exception",
+    "rva" : 3948544,
+    "size" : 38700
+  }, {
+    "index" : 4,
+    "name" : "certificate",
+    "rva" : 1181696,
+    "size" : 4816
+  }, {
+    "index" : 5,
+    "name" : "baseRelocation",
+    "rva" : 3993600,
+    "size" : 13748
+  }, {
+    "index" : 6,
+    "name" : "debug",
+    "rva" : 685552,
+    "size" : 56
+  }, {
+    "index" : 10,
+    "name" : "loadConfig",
+    "rva" : 748560,
+    "size" : 112
+  }, {
+    "index" : 12,
+    "name" : "importAddressTable",
+    "rva" : 684032,
+    "size" : 1400
+  } ],
+  "authenticode" : {
+    "certificateTablePresent" : true,
+    "verified" : false,
+    "note" : "Only the presence and size of the certificate table are reported. No hash is computed, no certificate chain is built, and nothing here is a signature validity check."
+  },
+  "imports" : {
+    "libraries" : 4,
+    "symbols" : 171,
+    "byLibrary" : [ {
+      "name" : "KERNEL32.dll",
+      "delayLoad" : false,
+      "symbols" : 26,
+      "truncated" : false
+    }, {
+      "name" : "ADVAPI32.dll",
+      "delayLoad" : false,
+      "symbols" : 2,
+      "truncated" : false
+    }, {
+      "name" : "MSVCP110.dll",
+      "delayLoad" : false,
+      "symbols" : 74,
+      "truncated" : false
+    }, {
+      "name" : "MSVCR110.dll",
+      "delayLoad" : false,
+      "symbols" : 69,
+      "truncated" : false
+    } ]
+  },
+  "exports" : {
+    "library" : "Tobii.EyeX.Client.dll",
+    "symbols" : 550,
+    "truncated" : false
+  },
+  "resources" : {
+    "entries" : 2,
+    "extracted" : 2,
+    "iconsReassembled" : 0,
+    "budgetExhausted" : false,
+    "inventory" : [ {
+      "type" : "VERSION",
+      "typeId" : 16,
+      "id" : "1",
+      "language" : 1053,
+      "sizeBytes" : 756
+    }, {
+      "type" : "MANIFEST",
+      "typeId" : 24,
+      "id" : "2",
+      "language" : 1033,
+      "sizeBytes" : 381
+    } ]
+  },
+  "version" : {
+    "fileVersion" : "1.2.436.0",
+    "productVersion" : "1.2.436.0",
+    "strings" : {
+      "040904b0" : {
+        "CompanyName" : "Tobii Technology",
+        "FileDescription" : "Tobii.EyeX.SDK",
+        "FileVersion" : "1.2.436.0",
+        "InternalName" : "Tobii.EyeX.SDK",
+        "LegalCopyright" : "Copyright (C) 2013",
+        "OriginalFilename" : "Tobii.EyeX.Client.dll",
+        "ProductName" : "Tobii.EyeX.SDK",
+        "ProductVersion" : "1.2.436.0"
+      }
+    }
+  }
+}
